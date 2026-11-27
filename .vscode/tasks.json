@@ -39,7 +39,14 @@
                 "--project",
                 "${workspaceFolder}/src/FateSpin.Client/FateSpin.Client.csproj"
             ],
-            "problemMatcher": "$msCompile",
+            "problemMatcher": {
+                "base": "$msCompile",
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^\\s*dotnet watch.*(Started|Building)",
+                    "endsPattern": "^\\s*Now listening on: https?://\\S+"
+                }
+            },
             "isBackground": true
         },
         {
