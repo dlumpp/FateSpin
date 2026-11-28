@@ -28,6 +28,8 @@
 </div>
 
 @code {
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
     // Default wheel items
     private List<string> wheelItems = new List<string> { "Eat", "Sleep", "Code" };
     private string userInput = "Eat\nSleep\nCode";
@@ -47,6 +49,28 @@
     private double currentRotation = 0;
     private Random random = new Random();
 
+    protected override void OnInitialized()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        var encodedItems = GetQueryValue(uri.Query, "items");
+        if (encodedItems is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var base64 = encodedItems.Replace('-', '+').Replace('_', '/');
+            base64 = base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '=');
+            userInput = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(base64));
+            UpdateWheelItems(updateUrl: false);
+        }
+        catch (FormatException)
+        {
+            // Ignore an invalid shared value and keep the default wheel.
+        }
+    }
+
     private void OnInputChanged(ChangeEventArgs e)
     {
         if (e.Value != null)
@@ -56,7 +80,7 @@
         }
     }
 
-    private void UpdateWheelItems()
+    private void UpdateWheelItems(bool updateUrl = true)
     {
         var items = userInput.Split('\n', StringSplitOptions.RemoveEmptyEntries)
                             .Select(item => item.Trim())
@@ -71,7 +95,50 @@
         {
             wheelItems = new List<string> { "Empty" };
         }
+
+        if (updateUrl)
+        {
+            UpdateUrl();
+        }
+
         StateHasChanged();
+    }
+
+    private void UpdateUrl()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        var queryParts = uri.Query.TrimStart('?')
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Where(part => !string.Equals(Uri.UnescapeDataString(part.Split('=', 2)[0]), "items", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var itemBytes = System.Text.Encoding.UTF8.GetBytes(string.Join("\n", wheelItems));
+        var encodedItems = Convert.ToBase64String(itemBytes)
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+        queryParts.Add($"items={encodedItems}");
+
+        var builder = new UriBuilder(uri)
+        {
+            Query = string.Join("&", queryParts)
+        };
+
+        Navigation.NavigateTo(builder.Uri.AbsoluteUri, replace: true);
+    }
+
+    private static string? GetQueryValue(string query, string key)
+    {
+        foreach (var part in query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pair = part.Split('=', 2);
+            if (string.Equals(Uri.UnescapeDataString(pair[0]), key, StringComparison.OrdinalIgnoreCase))
+            {
+                return pair.Length > 1 ? Uri.UnescapeDataString(pair[1]) : string.Empty;
+            }
+        }
+
+        return null;
     }
 
     private string luckyClover = "\U0001F340";
