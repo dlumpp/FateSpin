@@ -4,6 +4,38 @@
     padding-top: 0;
 }
 
+.github-tab {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 20;
+    display: grid;
+    width: 76px;
+    height: 76px;
+    place-items: start;
+    padding: 10px 0 0 10px;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+    background: #4a4a4a;
+    color: #fff;
+    text-decoration: none;
+    transition: background-color 120ms ease;
+}
+
+.github-tab:hover {
+    background: #5a5a5a;
+}
+
+.github-tab:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+}
+
+.github-tab svg {
+    width: 28px;
+    height: 28px;
+    fill: currentColor;
+}
+
 .wheel-settings {
     position: fixed;
     top: 12px;
