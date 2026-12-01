@@ -10,6 +10,9 @@
         @if (settingsOpen)
         {
             <div class="settings-menu" role="menu">
+                <button type="button" role="menuitemradio" aria-checked="@editMode" class="@(editMode ? "selected-mode" : null)" @onclick="() => SetMode(true)">Edit mode</button>
+                <button type="button" role="menuitemradio" aria-checked="@(!editMode)" class="@(!editMode ? "selected-mode" : null)" @onclick="() => SetMode(false)">Spin mode</button>
+                <div class="settings-separator" role="separator"></div>
                 <button type="button" role="menuitem" @onclick="AddWheel">Add a wheel</button>
                 @for (var i = 1; i < wheels.Count; i++)
                 {
@@ -22,7 +25,7 @@
 
     @foreach (var wheel in wheels)
     {
-        <Wheel @key="wheel.Id" Items="@wheel.Items" PaletteIndex="@((wheel.Id - 1) % 6)" ItemsChanged="items => OnWheelItemsChanged(wheel, items)" />
+        <Wheel @key="wheel.Id" Items="@wheel.Items" EditMode="@editMode" PaletteIndex="@((wheel.Id - 1) % 6)" ItemsChanged="items => OnWheelItemsChanged(wheel, items)" />
     }
 </main>
 
@@ -32,10 +35,12 @@
     private readonly List<WheelState> wheels = new();
     private int nextWheelId = 1;
     private bool settingsOpen;
+    private bool editMode = true;
 
     protected override void OnInitialized()
     {
         var encodedItems = GetQueryValue(Navigation.ToAbsoluteUri(Navigation.Uri).Query, "items");
+        editMode = !string.Equals(GetQueryValue(Navigation.ToAbsoluteUri(Navigation.Uri).Query, "mode"), "spin", StringComparison.OrdinalIgnoreCase);
         if (encodedItems is not null)
         {
             try
@@ -61,6 +66,13 @@
     }
 
     private void ToggleSettings() => settingsOpen = !settingsOpen;
+
+    private void SetMode(bool isEditMode)
+    {
+        editMode = isEditMode;
+        settingsOpen = false;
+        UpdateUrl();
+    }
 
     private void AddWheel()
     {
@@ -90,13 +102,19 @@
         var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
         var queryParts = uri.Query.TrimStart('?')
             .Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Where(part => !string.Equals(Uri.UnescapeDataString(part.Split('=', 2)[0]), "items", StringComparison.OrdinalIgnoreCase))
+            .Where(part =>
+            {
+                var key = Uri.UnescapeDataString(part.Split('=', 2)[0]);
+                return !string.Equals(key, "items", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(key, "mode", StringComparison.OrdinalIgnoreCase);
+            })
             .ToList();
 
         var value = System.Text.Json.JsonSerializer.Serialize(wheels.Select(wheel => wheel.Items).ToArray());
         var encodedItems = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(value))
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
         queryParts.Add($"items={encodedItems}");
+        queryParts.Add($"mode={(editMode ? "edit" : "spin")}");
 
         var builder = new UriBuilder(uri) { Query = string.Join("&", queryParts) };
         Navigation.NavigateTo(builder.Uri.AbsoluteUri, replace: true);
