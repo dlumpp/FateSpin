@@ -1,5 +1,122 @@
-﻿@page "/"
+@page "/"
 
 <PageTitle>FateSpin</PageTitle>
 
-<Wheel />
+<main class="wheels-page">
+    <div class="wheel-settings">
+        <button class="settings-button" type="button" aria-label="Wheel settings" aria-expanded="@settingsOpen" @onclick="ToggleSettings">
+            <span aria-hidden="true">&#9881;</span>
+        </button>
+        @if (settingsOpen)
+        {
+            <div class="settings-menu" role="menu">
+                <button type="button" role="menuitem" @onclick="AddWheel">Add a wheel</button>
+                @for (var i = 1; i < wheels.Count; i++)
+                {
+                    var wheelNumber = i + 1;
+                    <button type="button" role="menuitem" @onclick="() => DeleteWheel(wheelNumber - 1)">Delete wheel @wheelNumber</button>
+                }
+            </div>
+        }
+    </div>
+
+    @foreach (var wheel in wheels)
+    {
+        <Wheel @key="wheel.Id" Items="wheel.Items" ItemsChanged="items => OnWheelItemsChanged(wheel, items)" />
+    }
+</main>
+
+@code {
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    private readonly List<WheelState> wheels = new();
+    private int nextWheelId = 1;
+    private bool settingsOpen;
+
+    protected override void OnInitialized()
+    {
+        var encodedItems = GetQueryValue(Navigation.ToAbsoluteUri(Navigation.Uri).Query, "items");
+        if (encodedItems is not null)
+        {
+            try
+            {
+                var base64 = encodedItems.Replace('-', '+').Replace('_', '/');
+                base64 = base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '=');
+                var decoded = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(base64));
+                var restoredWheels = System.Text.Json.JsonSerializer.Deserialize<string[]>(decoded);
+                if (restoredWheels is not null)
+                {
+                    foreach (var input in restoredWheels)
+                        wheels.Add(new WheelState(nextWheelId++, input));
+                }
+            }
+            catch (Exception exception) when (exception is FormatException or System.Text.Json.JsonException)
+            {
+                // Ignore an invalid shared value and keep the default wheel.
+            }
+        }
+
+        if (wheels.Count == 0)
+            wheels.Add(new WheelState(nextWheelId++, "Eat\nSleep\nCode"));
+    }
+
+    private void ToggleSettings() => settingsOpen = !settingsOpen;
+
+    private void AddWheel()
+    {
+        wheels.Add(new WheelState(nextWheelId++, "Eat\nSleep\nCode"));
+        settingsOpen = false;
+        UpdateUrl();
+    }
+
+    private void DeleteWheel(int index)
+    {
+        if (index <= 0 || index >= wheels.Count)
+            return;
+
+        wheels.RemoveAt(index);
+        settingsOpen = false;
+        UpdateUrl();
+    }
+
+    private void OnWheelItemsChanged(WheelState wheel, string items)
+    {
+        wheel.Items = items;
+        UpdateUrl();
+    }
+
+    private void UpdateUrl()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        var queryParts = uri.Query.TrimStart('?')
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Where(part => !string.Equals(Uri.UnescapeDataString(part.Split('=', 2)[0]), "items", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var value = System.Text.Json.JsonSerializer.Serialize(wheels.Select(wheel => wheel.Items).ToArray());
+        var encodedItems = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(value))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        queryParts.Add($"items={encodedItems}");
+
+        var builder = new UriBuilder(uri) { Query = string.Join("&", queryParts) };
+        Navigation.NavigateTo(builder.Uri.AbsoluteUri, replace: true);
+    }
+
+    private static string? GetQueryValue(string query, string key)
+    {
+        foreach (var part in query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pair = part.Split('=', 2);
+            if (string.Equals(Uri.UnescapeDataString(pair[0]), key, StringComparison.OrdinalIgnoreCase))
+                return pair.Length > 1 ? Uri.UnescapeDataString(pair[1]) : string.Empty;
+        }
+
+        return null;
+    }
+
+    private sealed class WheelState(int id, string items)
+    {
+        public int Id { get; } = id;
+        public string Items { get; set; } = items;
+    }
+}
