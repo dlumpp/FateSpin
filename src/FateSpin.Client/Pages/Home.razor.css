@@ -49,3 +49,22 @@
 .settings-menu button:hover {
     background: #4a4a4a;
 }
+
+.settings-menu button.selected-mode::before {
+    content: "•";
+    display: inline-block;
+    width: 16px;
+    color: #fff;
+}
+
+.settings-menu button:not(.selected-mode)::before {
+    content: "";
+    display: inline-block;
+    width: 16px;
+}
+
+.settings-separator {
+    height: 1px;
+    margin: 5px 6px;
+    background: #666;
+}

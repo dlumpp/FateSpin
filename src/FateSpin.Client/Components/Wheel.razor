@@ -19,16 +19,20 @@
         </button>
     </div>
     
-    <div class="input-section">
-        <h3>Customize Your Wheel</h3>
-        <textarea value="@Items" @oninput="OnInputChanged"
-                  placeholder="Enter one item per line&#10;Eat&#10;Sleep&#10;Code" 
-                  class="wheel-input"></textarea>
-    </div>
+    @if (EditMode)
+    {
+        <div class="input-section">
+            <h3>Customize Your Wheel</h3>
+            <textarea value="@Items" @oninput="OnInputChanged"
+                      placeholder="Enter one item per line&#10;Eat&#10;Sleep&#10;Code"
+                      class="wheel-input"></textarea>
+        </div>
+    }
 </div>
 
 @code {
     [Parameter] public string Items { get; set; } = "Eat\nSleep\nCode";
+    [Parameter] public bool EditMode { get; set; } = true;
     [Parameter] public int PaletteIndex { get; set; }
     [Parameter] public EventCallback<string> ItemsChanged { get; set; }
 
