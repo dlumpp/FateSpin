@@ -22,7 +22,7 @@
 
     @foreach (var wheel in wheels)
     {
-        <Wheel @key="wheel.Id" Items="wheel.Items" ItemsChanged="items => OnWheelItemsChanged(wheel, items)" />
+        <Wheel @key="wheel.Id" Items="@wheel.Items" ItemsChanged="items => OnWheelItemsChanged(wheel, items)" />
     }
 </main>
 
