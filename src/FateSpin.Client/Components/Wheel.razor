@@ -29,21 +29,24 @@
 
 @code {
     [Parameter] public string Items { get; set; } = "Eat\nSleep\nCode";
+    [Parameter] public int PaletteIndex { get; set; }
     [Parameter] public EventCallback<string> ItemsChanged { get; set; }
 
     // Default wheel items
     private List<string> wheelItems = new List<string> { "Eat", "Sleep", "Code" };
     private double degreesPerWedge => wheelItems.Count > 0 ? 360.0 / wheelItems.Count : 360.0;
     
-    // Theme-appropriate colors that complement the dark background
-    private string[] wedgeColors = {
-        "#dc3545", // Original red
-        "#fd7e14", // Orange  
-        "#ffc107", // Yellow
-        "#198754", // Green
-        "#0dcaf0", // Cyan
-        "#6f42c1"  // Purple
+    // Each wheel gets a distinct color identity; additional wheels cycle through these palettes.
+    private static readonly string[][] wedgePalettes =
+    {
+        new[] { "#B8323C", "#D9651C", "#A77B00", "#397A45", "#167A76", "#5B4B9A" }, // Ember
+        new[] { "#154C79", "#168AAD", "#20A4A8", "#7B5EA7", "#D05A6E", "#B67A24" }, // Lagoon
+        new[] { "#386641", "#6A994E", "#A18A27", "#BC6C25", "#457B9D", "#76558F" }, // Meadow
+        new[] { "#7A284F", "#AD3F78", "#7046A1", "#3E5B9A", "#16817D", "#B27A25" }, // Orchid
+        new[] { "#9C3D32", "#B85F2A", "#8A6D32", "#596B3B", "#356B68", "#4C5F87" }, // Canyon
+        new[] { "#344E9A", "#167D9B", "#32805C", "#A08A1F", "#BA4E63", "#8151A0" }  // Aurora
     };
+    private string[] wedgeColors => wedgePalettes[((PaletteIndex % wedgePalettes.Length) + wedgePalettes.Length) % wedgePalettes.Length];
 
     private bool isSpinning = false;
     private double currentRotation = 0;
